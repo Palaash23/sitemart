@@ -1,0 +1,81 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum ListingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id        Int       @id @default(autoincrement())
+  email     String    @unique
+  password  String
+  name      String
+  role      Role      @default(USER)
+  createdAt DateTime  @default(now())
+
+  listings  Listing[]
+  orders    Order[]
+  inquiries Inquiry[]
+}
+
+model Listing {
+  id          Int           @id @default(autoincrement())
+  title       String
+  description String
+  price       Decimal       @db.Decimal(10, 2)
+  category    String
+  imageUrl    String
+  demoUrl     String
+  downloadUrl String
+  status         ListingStatus @default(PENDING)
+  rejectedReason String?
+  createdAt      DateTime      @default(now())
+
+  sellerId Int
+  seller   User @relation(fields: [sellerId], references: [id])
+
+  orders    Order[]
+  inquiries Inquiry[]
+}
+
+model Order {
+  id        Int      @id @default(autoincrement())
+  amount    Decimal  @db.Decimal(10, 2)
+  orderedAt DateTime @default(now())
+
+  buyerId Int
+  buyer   User @relation(fields: [buyerId], references: [id])
+
+  listingId Int
+  listing   Listing @relation(fields: [listingId], references: [id])
+
+  @@unique([buyerId, listingId])
+}
+
+model Inquiry {
+  id      String   @id @default(cuid())
+  message String
+  sentAt  DateTime @default(now())
+
+  buyerId Int
+  buyer   User @relation(fields: [buyerId], references: [id])
+
+  listingId Int
+  listing   Listing @relation(fields: [listingId], references: [id])
+}
